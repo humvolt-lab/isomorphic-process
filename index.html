@@ -78,7 +78,6 @@ button:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
 <body>
 <div id="splash">
   <h2>Isomorphic Process</h2>
-  <p>Wide synth soundscapes that open with a kick, sweep through a saw bass and dissolve into noise. Headphones give the full stereo width.</p>
   <button id="start">Start audio</button>
 </div>
 <div id="app">
@@ -479,9 +478,9 @@ function hat(t,vel){
   s.start(t,Math.random()*1.5,.08);s.onended=()=>{[s,hp,bp,g].forEach(n=>{try{n.disconnect();}catch(e){}});};
 }
 function sched(){
-  if(nextT<ctx.currentTime-.05)nextT=ctx.currentTime+.05;
+  if(nextT<ctx.currentTime-.6)nextT=ctx.currentTime+.05;
   while(nextT<ctx.currentTime+.12){
-    const i=step,t=nextT,ss=stepSec();
+    const i=step,t=Math.max(nextT,ctx.currentTime+.003),ss=stepSec();
     if(auto&&i===0)autoBar();
     if(pattern[i]){let gap=16;for(let k=1;k<=16;k++){if(pattern[(i+k)%16]){gap=k;break;}}
       p.root=mf(stepNote(i));trigger({when:t,from:pattern[i]-1,dur:Math.min(p.dur,Math.max(2.4,gap*ss*1.1))}).catch(e=>console.error(e));}
@@ -529,10 +528,10 @@ function makeBreak(){
   brkBuf=b;brkEv=ev;
 }
 function stopBreak(){brkFx.forEach(x=>clearTimeout(x.id));brkFx=[];if(brkVoice){const v=brkVoice;v.g.gain.cancelScheduledValues(0);v.g.gain.setTargetAtTime(0,ctx.currentTime,.02);try{v.src.stop(ctx.currentTime+.1);}catch(e){}brkVoice=null;}}
-// each color jumps to a different place in the loop (0, +4, +8, +12 slices from the step itself); the next ring hit gates the last
+// each color restarts the loop from its own spot (amber start, orange slice 4, lime slice 8, cream slice 12); the next ring dot stops the last one first
 function playBreak(t,i,st){
   if(!brkBuf)return;
-  const slice=(i+[0,4,8,12][st-1])%16,rate=brkBase/stepSec();
+  const slice=[0,4,8,12][st-1],rate=brkBase/stepSec();
   brkFx=brkFx.filter(x=>{if(x.at>=t-.005){clearTimeout(x.id);return false;}return x.at>ctx.currentTime;});
   if(brkVoice){const v=brkVoice;v.g.gain.cancelScheduledValues(t-.01);v.g.gain.setTargetAtTime(0,Math.max(ctx.currentTime,t-.004),.003);try{v.src.stop(t+.04);}catch(e){}}
   const src=ctx.createBufferSource();src.buffer=brkBuf;src.playbackRate.value=rate;
